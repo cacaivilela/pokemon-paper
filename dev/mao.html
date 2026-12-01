@@ -1,0 +1,29 @@
+<!doctype html><html><body style="margin:0;background:#ddd">
+<canvas id="c" width="900" height="500"></canvas>
+<script type="module">
+import * as THREE from '../vendor/three.module.min.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+const q = new URLSearchParams(location.search), qual = q.get('mao') || 'right', ang = +(q.get('ang') || 0);
+const r = new THREE.WebGLRenderer({ canvas: c, antialias: true }); r.setClearColor('#dddddd');
+const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 900 / 500, 1, 5000);
+cena.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.5)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(200, 300, 400); cena.add(d);
+new GLTFLoader().load('../modelos/maos.glb', g => {
+  g.scene.traverse(o => { if (o.isMesh && !o.name.includes(qual) && !o.parent.name.includes(qual)) o.visible = false; });
+  const box = new THREE.Box3().setFromObject(g.scene, true); const cen = box.getCenter(new THREE.Vector3());
+  cena.add(g.scene);
+  if (q.get('lapis')) {
+    const A = new THREE.Vector3(31.7, 16.2, -46.9), B = new THREE.Vector3(+(q.get("bx")||148), +(q.get("by")||-19), +(q.get("bz")||-11.5));
+    const dir = B.clone().sub(A).normalize(), inv = q.get('lapis') === '2';
+    const ini = (inv ? B : A).clone().addScaledVector(dir, inv ? 40 : -40), fim = (inv ? A : B).clone().addScaledVector(dir, inv ? -130 : 130);
+    const len = ini.distanceTo(fim), geo = new THREE.CylinderGeometry(11, 11, len, 6);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#f8c820' }));
+    m.position.copy(ini).lerp(fim, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fim.clone().sub(ini).normalize());
+    cena.add(m);
+    const ponta = new THREE.Mesh(new THREE.SphereGeometry(8), new THREE.MeshBasicMaterial({ color: 'red' })); ponta.position.copy(fim); cena.add(ponta);
+  }
+  // eixos coloridos: x vermelho, y verde, z azul
+  cena.add(new THREE.AxesHelper(150).translateX(cen.x).translateY(cen.y).translateZ(cen.z));
+  const R = 520; cam.position.set(cen.x + Math.sin(ang) * R, cen.y + 80, cen.z + Math.cos(ang) * R); cam.lookAt(cen);
+  r.render(cena, cam); document.title = 'PRONTO ' + JSON.stringify(box.min) + JSON.stringify(box.max);
+});
+</script></body></html>
